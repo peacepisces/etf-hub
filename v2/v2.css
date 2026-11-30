@@ -398,7 +398,10 @@ h2.sec { font-size: 15px; color: var(--muted); margin: 18px 0 0; }
 .dist .db i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; opacity: .55; }
 .dist .db span { position: relative; padding: 0 6px; line-height: 22px; font-family: var(--mono); font-size: 12px; white-space: nowrap; }
 .dist i.p { background: var(--accent); } .dist i.s { background: var(--f12); }
-@media (max-width: 600px) { .dist { grid-template-columns: 5em 1fr 1fr; gap: 5px 6px; font-size: 12px; } .dist .db span { font-size: 11px; padding: 0 3px; } }
+.dist.wk { grid-template-columns: 6.2em 1fr 1fr 5.5em; }
+.dist .dc { font-family: var(--mono); font-size: 12px; text-align: right; line-height: 1.2; white-space: nowrap; }
+.dist .dc small { display: block; font-size: 11px; color: var(--muted); }
+@media (max-width: 600px) { .dist { grid-template-columns: 5em 1fr 1fr; gap: 5px 6px; font-size: 12px; } .dist .db span { font-size: 11px; padding: 0 3px; } .dist.wk { grid-template-columns: 4.2em 1fr 1fr 4.6em; } .dist .dc { font-size: 11px; } }
 
 /* 申贖解讀、大盤籌碼（2026-11-26） */
 .rk-head { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }

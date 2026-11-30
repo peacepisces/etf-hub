@@ -237,11 +237,15 @@ const Detail = (() => {
     const maxP = Math.max(...dist.rows.map(r => r[2])) || 1, maxS = Math.max(...dist.rows.map(r => r[4] || 0)) || 1;
     const small = v => v > 0 && v < 0.05 ? "<0.1%" : `${num(v, 1)}%`;   // 幾百人的級距不要寫成 0.0%
     const bar = (cls, v, max, text) => `<div class="db"><i class="${cls}" style="width:${Math.max(0, v / max * 100).toFixed(1)}%"></i><span>${text}</span></div>`;
-    const rows = dist.rows.map(([lab, n, np, sh, sp]) => `<div class="dl">${esc(lab)}</div>
-      ${bar("p", np, maxP, `${C.people(n)} 人・${small(np)}`)}${bar("s", sp || 0, maxS, isNum(sp) ? small(sp) : dash)}`).join("");
-    return `<section class="card"><h3 class="sec3">持有分布（${esc(ymd(dist.date))}）</h3>
-      <div class="dist"><div class="dh">持有張數</div><div class="dh"><i class="p"></i>人數（占受益人數）</div><div class="dh"><i class="s"></i>持有單位（占全部）</div>${rows}</div>
-      <p class="note">例如「1–5 張」有幾個人、占全部受益人的幾 %，以及這些人合計持有全部單位的幾 %・條長以該欄最大值為滿</p></section>`;
+    // 週增減（使用者 2026-11-30）：人數增減＋持有單位占比增減（百分點）；第一週沒有就不加這欄
+    const wk = !!dist.prev;
+    const pp = v => isNum(v) && v ? `<span class="${v > 0 ? "up" : "down"}">${v > 0 ? "+" : "−"}${num(Math.abs(v), Math.abs(v) < 0.1 ? 2 : 1)}</span>` : "0";
+    const chg = (dn, dsp) => `<div class="dc">${isNum(dn) ? C.peopleChg(dn) : dash}<small>${pp(dsp)}</small></div>`;
+    const rows = dist.rows.map(([lab, n, np, sh, sp, dn, dsp]) => `<div class="dl">${esc(lab)}</div>
+      ${bar("p", np, maxP, `${C.people(n)} 人・${small(np)}`)}${bar("s", sp || 0, maxS, isNum(sp) ? small(sp) : dash)}${wk ? chg(dn, dsp) : ""}`).join("");
+    return `<section class="card"><h3 class="sec3">持有分布（${esc(ymd(dist.date))}${wk ? `，和 ${esc(ymd(dist.prev))} 比` : ""}）</h3>
+      <div class="dist${wk ? " wk" : ""}"><div class="dh">持有張數</div><div class="dh"><i class="p"></i>人數（占受益人數）</div><div class="dh"><i class="s"></i>持有單位（占全部）</div>${wk ? '<div class="dh">週增減</div>' : ""}${rows}</div>
+      <p class="note">例如「1–5 張」有幾個人、占全部受益人的幾 %，以及這些人合計持有全部單位的幾 %・條長以該欄最大值為滿${wk ? "・週增減：上面是人數，下面是持有單位占比（百分點），例如千張大戶 −0.7 ＝ 大戶持有的比例少了 0.7 個百分點" : "・週增減下週開始有"}</p></section>`;
   }
   function people(e, d) {
     const s = (d && d.holders) || [];
