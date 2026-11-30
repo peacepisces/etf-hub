@@ -129,12 +129,13 @@ async function render() {
       if (code !== shownCode) {   // 換一檔：清掉篩選；網址可以帶 ?tab=holdings&chart=ret&view=industry（分享連結用）
         shownCode = code; state.filter = null;
         if (params.get("tab")) state.tab = params.get("tab");
-        if (params.get("chart")) state.chartMode = params.get("chart");
+        if (params.get("chart")) { state.chartMode = params.get("chart"); if (!params.get("tab")) state.tab = "chart"; }
         if (params.get("view")) state.hview = params.get("view");
       }
-      const needBase = state.chartMode === "ret" || (state.tab === "holdings" && state.hview === "industry");
+      const onChart = state.tab === "chart";   // K 線只在「走勢圖」分頁才載入
+      const needBase = (onChart && state.chartMode === "ret") || (state.tab === "holdings" && state.hview === "industry");
       const [d, candles, d0050] = await Promise.all([loadDetail(code),
-        state.chartMode === "kline" ? loadCandles(code) : null, needBase ? loadDetail("0050") : null]);
+        onChart && state.chartMode === "kline" ? loadCandles(code) : null, needBase ? loadDetail("0050") : null]);
       if (state.tab === "holdings" && d && d.holdings && !(code in state.stocks)) refreshStocks(code).then(updateHoldings);
       html = Pages.etf(o, code, { d: withLive(code, d), candles, d0050, range: state.range, chart: state.chartMode, tab: state.tab,
                                   hview: state.hview, filter: state.filter, hsort: state.sort.hold });

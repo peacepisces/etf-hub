@@ -398,10 +398,7 @@ h2.sec { font-size: 15px; color: var(--muted); margin: 18px 0 0; }
 .dist .db i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; opacity: .55; }
 .dist .db span { position: relative; padding: 0 6px; line-height: 22px; font-family: var(--mono); font-size: 12px; white-space: nowrap; }
 .dist i.p { background: var(--accent); } .dist i.s { background: var(--f12); }
-.dist.wk { grid-template-columns: 6.2em 1fr 1fr 5.5em; }
-.dist .dc { font-family: var(--mono); font-size: 12px; text-align: right; line-height: 1.2; white-space: nowrap; }
-.dist .dc small { display: block; font-size: 11px; color: var(--muted); }
-@media (max-width: 600px) { .dist { grid-template-columns: 5em 1fr 1fr; gap: 5px 6px; font-size: 12px; } .dist .db span { font-size: 11px; padding: 0 3px; } .dist.wk { grid-template-columns: 4.2em 1fr 1fr 4.6em; } .dist .dc { font-size: 11px; } }
+@media (max-width: 600px) { .dist { grid-template-columns: 5em 1fr 1fr; gap: 5px 6px; font-size: 12px; } .dist .db span { font-size: 11px; padding: 0 3px; } }
 
 /* 申贖解讀、大盤籌碼（2026-11-26） */
 .rk-head { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
@@ -416,3 +413,12 @@ h2.sec { font-size: 15px; color: var(--muted); margin: 18px 0 0; }
 .tag2.rk-hold { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
 .chips-t { margin-bottom: 8px; }
 .chips-t td:first-child { white-space: nowrap; }
+
+/* 每年配息殖利率直條（配息分頁） */
+.ycols { display: flex; align-items: flex-end; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.ycols .yc { flex: 1 0 34px; max-width: 64px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.ycols .yb { width: 70%; height: 120px; display: flex; align-items: flex-end; }
+.ycols .yb i { width: 100%; background: var(--accent); opacity: .7; border-radius: 3px 3px 0 0; min-height: 2px; }
+.ycols .yv { font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+.ycols .yl { font-family: var(--mono); font-size: 11px; color: var(--muted); text-align: center; line-height: 1.15; min-height: 2.3em; }
+.ycols .yl small { display: block; font-size: 10px; }

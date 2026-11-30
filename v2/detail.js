@@ -10,7 +10,8 @@ const Detail = (() => {
   const { esc, isNum, dash, num, pct, aum, shortDate } = C;
   const ym = d => d ? `${d.slice(0, 4)}/${d.slice(5, 7)}` : "—";
   const ymd = d => d ? d.replaceAll("-", "/") : "—";
-  const TABS = [["holdings", "成分股"], ["ops", "操作日報"], ["premium", "折溢價"], ["dividend", "配息"], ["people", "受益人數"], ["info", "基本資料與費用"]];
+  // 走勢圖（K 線／含息走勢）11/30 起收進分頁（使用者：不需要一直看到 K 線）
+  const TABS = [["holdings", "成分股"], ["chart", "走勢圖"],["ops", "操作日報"], ["premium", "折溢價"], ["dividend", "配息"], ["people", "受益人數"], ["info", "基本資料與費用"]];
   const NO_HOLDINGS = '<p class="empty">這檔沒有持股資料（債券、期貨型或投信沒有公布）</p>';
 
   function money(v) {
@@ -197,10 +198,28 @@ const Detail = (() => {
     if (f.state === "today") return "今天除息";
     return "已公告";
   }
+  // 每年配息趨勢（使用者 2026-11-30）：每年「單次殖利率」加總的直條。用殖利率不用金額：分割前後的每單位配息不能直接比
+  // （0050 2025/06 分割 1→4，之前 2.7 元、之後 0.6 元）。今年還沒結束的標「至今」
+  function divTrend(rows, thisYear = new Date().getFullYear()) {
+    const by = new Map();
+    for (const r of rows) {
+      if (!isNum(r.yield)) continue;   // 已公告還沒除息的沒有殖利率
+      const y = +r.date.slice(0, 4);
+      const o = by.get(y) || { y, sum: 0, n: 0 };
+      o.sum += r.yield; o.n += 1; by.set(y, o);
+    }
+    const ys = [...by.values()].sort((a, b) => a.y - b.y);
+    if (ys.length < 2) return "";
+    const max = Math.max(...ys.map(o => o.sum)) || 1;
+    const cols = ys.map(o => `<div class="yc" title="${o.y}：${o.n} 次，合計 ${num(o.sum)}%"><span class="yv">${num(o.sum, 1)}%</span>
+      <div class="yb"><i style="height:${(o.sum / max * 100).toFixed(1)}%"></i></div><span class="yl">${o.y}${o.y === thisYear ? "<small>至今</small>" : ""}</span></div>`).join("");
+    return `<section class="card"><h3 class="sec3">每年配息殖利率</h3><div class="ycols">${cols}</div>
+      <p class="note">每年各次「單次殖利率」加總（每次配息 ÷ 除息前一天收盤）・用殖利率比，不用配息金額：分割前後的金額不能直接比</p></section>`;
+  }
   function dividend(d) {
     const rows = (d && d.dividends) || [];
     if (!rows.length) return '<p class="empty">這檔沒有配息紀錄</p>';
-    return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="sticky">除息日</th><th class="r">每單位配息</th>
+    return `${divTrend(rows)}<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="sticky">除息日</th><th class="r">每單位配息</th>
       <th class="r">除息前收盤</th><th class="r">單次殖利率</th><th class="r">填息</th></tr></thead><tbody>${rows.map(r =>
       `<tr><td class="sticky">${ymd(r.date)}</td><td class="r num">${num(r.cash, 3)}</td><td class="r num">${num(r.prev_close)}</td>
        <td class="r num">${isNum(r.yield) ? `${num(r.yield)}%` : dash}</td><td class="r">${fillText(r.fill)}</td></tr>`).join("")}</tbody></table></div>
@@ -237,15 +256,12 @@ const Detail = (() => {
     const maxP = Math.max(...dist.rows.map(r => r[2])) || 1, maxS = Math.max(...dist.rows.map(r => r[4] || 0)) || 1;
     const small = v => v > 0 && v < 0.05 ? "<0.1%" : `${num(v, 1)}%`;   // 幾百人的級距不要寫成 0.0%
     const bar = (cls, v, max, text) => `<div class="db"><i class="${cls}" style="width:${Math.max(0, v / max * 100).toFixed(1)}%"></i><span>${text}</span></div>`;
-    // 週增減（使用者 2026-11-30）：人數增減＋持有單位占比增減（百分點）；第一週沒有就不加這欄
-    const wk = !!dist.prev;
-    const pp = v => isNum(v) && v ? `<span class="${v > 0 ? "up" : "down"}">${v > 0 ? "+" : "−"}${num(Math.abs(v), Math.abs(v) < 0.1 ? 2 : 1)}</span>` : "0";
-    const chg = (dn, dsp) => `<div class="dc">${isNum(dn) ? C.peopleChg(dn) : dash}<small>${pp(dsp)}</small></div>`;
-    const rows = dist.rows.map(([lab, n, np, sh, sp, dn, dsp]) => `<div class="dl">${esc(lab)}</div>
-      ${bar("p", np, maxP, `${C.people(n)} 人・${small(np)}`)}${bar("s", sp || 0, maxS, isNum(sp) ? small(sp) : dash)}${wk ? chg(dn, dsp) : ""}`).join("");
-    return `<section class="card"><h3 class="sec3">持有分布（${esc(ymd(dist.date))}${wk ? `，和 ${esc(ymd(dist.prev))} 比` : ""}）</h3>
-      <div class="dist${wk ? " wk" : ""}"><div class="dh">持有張數</div><div class="dh"><i class="p"></i>人數（占受益人數）</div><div class="dh"><i class="s"></i>持有單位（占全部）</div>${wk ? '<div class="dh">週增減</div>' : ""}${rows}</div>
-      <p class="note">例如「1–5 張」有幾個人、占全部受益人的幾 %，以及這些人合計持有全部單位的幾 %・條長以該欄最大值為滿${wk ? "・週增減：上面是人數，下面是持有單位占比（百分點），例如千張大戶 −0.7 ＝ 大戶持有的比例少了 0.7 個百分點" : "・週增減下週開始有"}</p></section>`;
+    // 各級距的週增減 11/30 加過又拿掉（使用者：沒什麼幫助）；holders.py 仍算好放在 rows[5..6]，要再用可以直接拿
+    const rows = dist.rows.map(([lab, n, np, sh, sp]) => `<div class="dl">${esc(lab)}</div>
+      ${bar("p", np, maxP, `${C.people(n)} 人・${small(np)}`)}${bar("s", sp || 0, maxS, isNum(sp) ? small(sp) : dash)}`).join("");
+    return `<section class="card"><h3 class="sec3">持有分布（${esc(ymd(dist.date))}）</h3>
+      <div class="dist"><div class="dh">持有張數</div><div class="dh"><i class="p"></i>人數（占受益人數）</div><div class="dh"><i class="s"></i>持有單位（占全部）</div>${rows}</div>
+      <p class="note">例如「1–5 張」有幾個人、占全部受益人的幾 %，以及這些人合計持有全部單位的幾 %・條長以該欄最大值為滿</p></section>`;
   }
   function people(e, d) {
     const s = (d && d.holders) || [];
@@ -276,7 +292,7 @@ const Detail = (() => {
       <tr><th>交易成本（近一年）</th><td>${money(f.trade)}<div class="sub">手續費＋交易稅（資料：投信投顧公會）</div></td></tr>`;
   }
 
-  return { head, tabs, ops, holdings, premium, dividend, people, info, money, limitFlag, liveRows, TABS };
+  return { head, tabs, ops, holdings, premium, dividend, divTrend, people, info, money, limitFlag, liveRows, TABS };
 })();
 
 if (typeof module !== "undefined") module.exports = Detail;
